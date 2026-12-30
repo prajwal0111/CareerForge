@@ -24,11 +24,11 @@ logger = get_logger(__name__)
 async def lifespan(_: FastAPI):
     settings = get_settings()
     configure_logging("DEBUG" if settings.debug else "INFO")
-    # Ensure schema exists in dev/test; production uses Alembic migrations
+    # Ensure schema exists in dev/test; staging/production use Alembic + one-shot seed_cli
     if settings.app_env in ("development", "test"):
         Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        seed_database(db)
+        with SessionLocal() as db:
+            seed_database(db)
     logger.info("CareerForge started in env=%s ai_provider=%s sandbox=%s", settings.app_env, settings.ai_provider, settings.sandbox_enabled)
     yield
     logger.info("CareerForge shutting down cleanly")

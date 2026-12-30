@@ -32,6 +32,7 @@ export function App() {
       <Routes>
         <Route path="/login" element={<AuthPage initialMode="login" />} />
         <Route path="/register" element={<AuthPage initialMode="register" />} />
+        <Route path="/verify-email" element={<AuthPage initialMode="verify" />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );

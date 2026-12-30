@@ -5,7 +5,7 @@ import { apiRequest, ApiError } from "../lib/api";
 import { useAuth, type AuthUser } from "../context/AuthContext";
 import { ErrorAlert } from "../components/ui";
 
-type Mode = "login" | "register" | "forgot" | "reset";
+type Mode = "login" | "register" | "verify" | "forgot" | "reset";
 
 export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -14,6 +14,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [resetToken, setResetToken] = useState("");
+  const [verifyToken, setVerifyToken] = useState("");
   const [needsMfa, setNeedsMfa] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -39,9 +40,22 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
           method: "POST",
           body: JSON.stringify({ name, email, password }),
         });
+        setNotice(res.message + (res.dev_verification_token ? ` (Dev verify token: ${res.dev_verification_token})` : ""));
+        if (res.dev_verification_token) {
+          setVerifyToken(res.dev_verification_token);
+          setMode("verify");
+        } else {
+          setMode("login");
+        }
+        setPassword("");
+      } else if (mode === "verify") {
+        const res = await apiRequest<{ message: string }>("/auth/verify-email", {
+          method: "POST",
+          body: JSON.stringify({ token: verifyToken }),
+        });
         setNotice(res.message);
         setMode("login");
-        setPassword("");
+        setVerifyToken("");
       } else if (mode === "forgot") {
         const res = await apiRequest<{ message: string; dev_reset_token?: string }>("/auth/forgot-password", {
           method: "POST",
@@ -88,13 +102,12 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
           </p>
         </div>
 
-        <div className="mb-5 flex rounded-lg bg-slate-100 p-1 text-xs font-medium dark:bg-slate-800" role="tablist">
-          {(["login", "register", "forgot"] as const).map((m) => (
+        <div className="mb-5 flex rounded-lg bg-slate-100 p-1 text-xs font-medium dark:bg-slate-800" role="group" aria-label="Authentication mode">
+          {(["login", "register", "verify", "forgot"] as const).map((m) => (
             <button
               key={m}
               type="button"
-              role="tab"
-              aria-selected={mode === m}
+              aria-pressed={mode === m}
               onClick={() => {
                 setMode(m);
                 setError("");
@@ -139,7 +152,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
             </div>
           )}
 
-          {mode !== "reset" && (
+          {mode !== "reset" && mode !== "verify" && (
             <div>
               <label htmlFor="auth-email" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Email Address
@@ -152,6 +165,22 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+          )}
+
+          {mode === "verify" && (
+            <div>
+              <label htmlFor="verify-token" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Email Verification Token
+              </label>
+              <input
+                id="verify-token"
+                type="text"
+                required
+                value={verifyToken}
+                onChange={(e) => setVerifyToken(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
           )}
@@ -172,7 +201,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
             </div>
           )}
 
-          {mode !== "forgot" && (
+          {mode !== "forgot" && mode !== "verify" && (
             <div>
               <label htmlFor="auth-password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                 {mode === "reset" ? "New Password" : "Password"}
@@ -203,6 +232,7 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
                 id="auth-totp"
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 maxLength={6}
                 required
                 value={totpCode}
@@ -223,9 +253,11 @@ export function AuthPage({ initialMode = "login" }: { initialMode?: Mode }) {
                 ? "Sign in"
                 : mode === "register"
                   ? "Create account"
-                  : mode === "forgot"
-                    ? "Send reset instructions"
-                    : "Update password"}
+                  : mode === "verify"
+                    ? "Verify email"
+                    : mode === "forgot"
+                      ? "Send reset instructions"
+                      : "Update password"}
           </button>
         </form>
 
