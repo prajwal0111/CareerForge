@@ -76,11 +76,34 @@ def create_app() -> FastAPI:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
-    @app.get("/", tags=["Root"])
+    @app.get("/api/info", tags=["Root"])
     def root() -> dict[str, str]:
-        return {"name": "CareerForge API", "version": "2.0.0", "docs": "/docs", "api": "/api/v1"}
+        return {"name": "CareerForge API", "version": "2.0.0", "api": "/api/v1"}
 
     app.include_router(api_router, prefix="/api/v1")
+
+    # Single-service mode (e.g., Cloud Run): serve built React SPA if present
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+
+    here = Path(__file__).resolve()
+    spa_dir = next((p for p in (here.parents[1] / "web_dist", here.parents[2] / "web" / "dist") if p.is_dir()), None)
+    if spa_dir is not None:
+        assets_dir = spa_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str):
+            if full_path.startswith("api/"):
+                from fastapi import HTTPException
+                raise HTTPException(status_code=404, detail="API route not found")
+            candidate = (spa_dir / full_path).resolve()
+            if full_path and candidate.is_file() and spa_dir.resolve() in candidate.parents:
+                return FileResponse(str(candidate))
+            return FileResponse(str(spa_dir / "index.html"))
+
     return app
 
 
