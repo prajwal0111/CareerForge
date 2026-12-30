@@ -138,7 +138,7 @@ class AIProvider:
         key = self.settings.gemini_api_key
         if not key:
             raise AIProviderError("missing_api_key", "GEMINI_API_KEY is not configured.", retryable=False)
-        model = self.settings.ai_model or "gemini-2.5-flash"
+        model = self.settings.ai_model or "gemini-3.5-flash-lite"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         payload = {
             "system_instruction": {"parts": [{"text": system}]},
