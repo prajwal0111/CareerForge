@@ -37,6 +37,7 @@ class Settings(BaseSettings):
 
     # Authentication & Cookies
     jwt_secret: str = ""
+    mfa_encryption_key: str = ""  # Optional Fernet key; if blank, derived from effective_jwt_secret
     jwt_issuer: str = "careerforge"
     jwt_audience: str = "careerforge-api"
     access_token_minutes: int = Field(default=15, ge=5, le=120)

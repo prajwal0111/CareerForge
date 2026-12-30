@@ -24,6 +24,8 @@ from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.core.security import (
     create_access_token,
+    decrypt_mfa_secret,
+    encrypt_mfa_secret,
     generate_csrf_token,
     generate_opaque_token,
     generate_totp_secret,
@@ -263,7 +265,7 @@ def login(payload: LoginIn, request: Request, response: Response, db: Session = 
         raise AppError(403, "email_unverified", "Please verify your email address before signing in.")
 
     if user.mfa_enabled:
-        if not payload.totp_code or not verify_totp_code(user.mfa_secret or "", payload.totp_code):
+        if not payload.totp_code or not verify_totp_code(decrypt_mfa_secret(user.mfa_secret), payload.totp_code):
             user.failed_login_count += 1
             if user.failed_login_count >= 5:
                 user.locked_until = now + timedelta(minutes=15)
@@ -545,7 +547,7 @@ def mfa_setup(user: User = Depends(get_current_user), db: Session = Depends(get_
     if user.mfa_enabled:
         raise AppError(400, "mfa_already_enabled", "MFA is already active. Disable it with your password and current code before re-enrolling.")
     secret = generate_totp_secret()
-    user.mfa_secret = secret
+    user.mfa_secret = encrypt_mfa_secret(secret)
     user.mfa_enabled = False
     db.commit()
     return {
@@ -562,7 +564,7 @@ def mfa_verify(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    if not user.mfa_secret or not verify_totp_code(user.mfa_secret, payload.code):
+    if not user.mfa_secret or not verify_totp_code(decrypt_mfa_secret(user.mfa_secret), payload.code):
         raise AppError(400, "invalid_totp", "Invalid 6-digit authenticator code.")
     user.mfa_enabled = True
     db.commit()
@@ -578,7 +580,7 @@ def mfa_disable(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     valid, _ = verify_password(payload.password.get_secret_value(), user.password_hash)
-    if not valid or not verify_totp_code(user.mfa_secret or "", payload.code):
+    if not valid or not verify_totp_code(decrypt_mfa_secret(user.mfa_secret), payload.code):
         raise AppError(401, "invalid_mfa_disable", "Valid password and authenticator code are required.")
     user.mfa_enabled = False
     user.mfa_secret = None

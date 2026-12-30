@@ -179,3 +179,33 @@ def verify_totp_code(secret: str, code: str) -> bool:
     if not secret or not code or not code.isdigit() or len(code) != 6:
         return False
     return pyotp.TOTP(secret).verify(code, valid_window=1)
+
+
+def _get_mfa_fernet():
+    import base64
+    from cryptography.fernet import Fernet
+
+    settings = get_settings()
+    if settings.mfa_encryption_key:
+        return Fernet(settings.mfa_encryption_key.encode("utf-8"))
+    derived = hashlib.sha256(f"cf-mfa:{settings.effective_jwt_secret}".encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(derived))
+
+
+def encrypt_mfa_secret(secret: str) -> str:
+    if not secret:
+        return ""
+    if secret.startswith("enc:v1:"):
+        return secret
+    token = _get_mfa_fernet().encrypt(secret.encode("utf-8")).decode("utf-8")
+    return f"enc:v1:{token}"
+
+
+def decrypt_mfa_secret(stored: str | None) -> str:
+    if not stored:
+        return ""
+    if not stored.startswith("enc:v1:"):
+        # Transparent backward compatibility for existing unencrypted dev records
+        return stored
+    raw = stored[len("enc:v1:") :].encode("utf-8")
+    return _get_mfa_fernet().decrypt(raw).decode("utf-8")
