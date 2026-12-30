@@ -73,6 +73,15 @@ class Settings(BaseSettings):
     sandbox_enabled: bool = False
     sandbox_url: str = ""
 
+    # Email Delivery (console for local dev/test; smtp for future production config)
+    email_backend: Literal["console", "smtp"] = "console"
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_use_tls: bool = True
+
     # Admin bootstrap (only used when explicitly set via env during seeding)
     admin_bootstrap_email: str = ""
     admin_bootstrap_password: str = ""
@@ -136,6 +145,9 @@ class Settings(BaseSettings):
                 raise ValueError("SQLite is not permitted in staging/production; use PostgreSQL")
         if self.sandbox_enabled and not self.sandbox_url.startswith(("https://", "http://")):
             raise ValueError("SANDBOX_URL must be configured when SANDBOX_ENABLED=true")
+        if self.email_backend == "smtp":
+            if not self.smtp_host or not self.smtp_from_email or not self.smtp_password:
+                raise ValueError("SMTP_HOST, SMTP_FROM_EMAIL, and SMTP_PASSWORD are required when EMAIL_BACKEND=smtp")
         return self
 
 

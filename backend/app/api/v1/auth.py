@@ -38,6 +38,7 @@ from app.core.security import (
 from app.db.models import AuthToken, User, UserProfile, UserSession
 from app.db.session import get_db
 from app.services.audit_service import record_audit_event
+from app.services.email_service import send_password_reset_email, send_verification_email
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -193,6 +194,7 @@ def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db
             resource_id=str(user.id),
             ip_address=client_ip(request),
         )
+        send_verification_email(to_email=email, token=raw_token)
         if settings.expose_dev_tokens and settings.app_env in ("development", "test"):
             dev_verify_token = raw_token
 
@@ -484,6 +486,7 @@ def forgot_password(payload: ForgotPasswordIn, request: Request, db: Session = D
         )
         db.commit()
         record_audit_event(db, action="auth.password_reset.requested", actor_user_id=user.id, ip_address=client_ip(request))
+        send_password_reset_email(to_email=email, token=raw_token)
         if settings.expose_dev_tokens and settings.app_env in ("development", "test"):
             dev_reset_token = raw_token
 
