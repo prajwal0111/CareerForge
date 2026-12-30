@@ -142,3 +142,18 @@ def upsert_application(
         db.add(app_row)
     db.commit()
     return {"job_id": job_id, "status": app_row.status, "notes": app_row.notes}
+
+
+@router.delete("/{job_id}/application")
+def delete_application(
+    job_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    app_row = db.execute(
+        select(JobApplication).where(JobApplication.user_id == user.id, JobApplication.job_id == job_id)
+    ).scalar_one_or_none()
+    if app_row:
+        db.delete(app_row)
+        db.commit()
+    return {"job_id": job_id, "deleted": True}

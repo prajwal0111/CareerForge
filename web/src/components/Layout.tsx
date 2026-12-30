@@ -165,7 +165,15 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-40 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setMobileOpen(false);
+          }}
+        >
           <div className="fixed inset-0 bg-slate-950/50" onClick={() => setMobileOpen(false)} />
           <aside className="relative z-50 w-72 max-w-[85vw] bg-white shadow-xl dark:bg-slate-900">
             {navContent}
@@ -197,7 +205,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
         </header>
 
-        <main id="main-content" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>

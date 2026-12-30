@@ -27,7 +27,7 @@ async function parseError(res: Response): Promise<ApiError> {
       return new ApiError(
         res.status,
         err?.code ?? `http_${res.status}`,
-        err?.message ?? body?.detail ?? "Request failed."
+        err?.message ?? (typeof body?.detail === "string" ? body.detail : "Request failed.")
       );
     } catch {
       // fall through
@@ -40,9 +40,13 @@ let inFlightRefresh: Promise<boolean> | null = null;
 
 async function tryRefresh(): Promise<boolean> {
   if (!inFlightRefresh) {
+    const csrf = getCookie("cf_csrf");
+    const headers: Record<string, string> = {};
+    if (csrf) headers["X-CSRF-Token"] = csrf;
     inFlightRefresh = fetch(`${API_BASE}/auth/refresh`, {
       method: "POST",
       credentials: "include",
+      headers,
     })
       .then((r) => r.ok)
       .catch(() => false)
@@ -52,6 +56,8 @@ async function tryRefresh(): Promise<boolean> {
   }
   return inFlightRefresh;
 }
+
+const NO_REFRESH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/forgot-password", "/auth/reset-password", "/auth/logout"];
 
 export async function apiRequest<T>(
   path: string,
@@ -79,7 +85,7 @@ export async function apiRequest<T>(
     credentials: "include",
   });
 
-  if (res.status === 401 && retryOn401 && !path.startsWith("/auth/login") && !path.startsWith("/auth/refresh")) {
+  if (res.status === 401 && retryOn401 && !NO_REFRESH_PATHS.some((p) => path.startsWith(p))) {
     const refreshed = await tryRefresh();
     if (refreshed) {
       return apiRequest<T>(path, options, false);

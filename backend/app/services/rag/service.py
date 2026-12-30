@@ -163,6 +163,7 @@ def answer_with_rag(
     query: str,
     user_id: int,
     category: str | None = None,
+    user_consent: bool = False,
 ) -> dict[str, object]:
     chunks = retrieve(db, query=query, user_id=user_id, category=category, top_k=4)
     if not chunks:
@@ -193,6 +194,8 @@ def answer_with_rag(
         system=RAG_QA_SYSTEM,
         prompt=prompt,
         max_tokens=450,
+        consent_required=True,
+        user_consent=user_consent,
     )
     citations = [
         {

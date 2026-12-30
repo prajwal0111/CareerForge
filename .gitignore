@@ -15,6 +15,7 @@ backend/private_storage/
 backups/
 web/node_modules/
 web/dist/
+*.tsbuildinfo
 react-frontend/node_modules/
 react-frontend/dist/
 node_modules/

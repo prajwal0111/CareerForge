@@ -32,8 +32,8 @@ def generate_tracked(
     system: str,
     prompt: str,
     max_tokens: int = 600,
-    consent_required: bool = False,
-    user_consent: bool = True,
+    consent_required: bool = True,
+    user_consent: bool = False,
 ) -> AIResponse | None:
     """Invoke AI provider with budget checks, usage logging, and graceful fallback (returns None on failure)."""
     settings = get_settings()

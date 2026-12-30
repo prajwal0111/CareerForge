@@ -19,14 +19,14 @@ interface ProfileData {
 
 export function SettingsPage() {
   const qc = useQueryClient();
-  const { refreshUser, logout } = useAuth();
+  const { refreshUser, clearSession } = useAuth();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [mfaSecret, setMfaSecret] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [delPw, setDelPw] = useState("");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ["profile"],
     queryFn: () => apiRequest<ProfileData>("/users/profile"),
   });
@@ -35,7 +35,15 @@ export function SettingsPage() {
     queryFn: () => apiRequest<{ sessions: { id: string; user_agent: string; ip_address: string; current: boolean; last_used_at: string }[] }>("/auth/sessions"),
   });
 
-  if (isLoading || !data) return <LoadingState label="Loading settings..." />;
+  if (isLoading) return <LoadingState label="Loading settings..." />;
+  if (loadError || !data) {
+    return (
+      <ErrorAlert
+        message={loadError instanceof Error ? loadError.message : "Failed to load profile settings."}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   const toggleConsent = async (checked: boolean) => {
     setError("");
@@ -78,7 +86,7 @@ export function SettingsPage() {
 
   const logoutAll = async () => {
     await apiRequest("/auth/logout-all", { method: "POST" });
-    await logout();
+    clearSession();
   };
 
   const deleteAccount = async (e: FormEvent) => {
@@ -86,7 +94,7 @@ export function SettingsPage() {
     setError("");
     try {
       await apiRequest("/users/account", { method: "DELETE", body: JSON.stringify({ password: delPw }) });
-      await logout();
+      clearSession();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not delete account.");
     }

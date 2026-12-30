@@ -148,6 +148,8 @@ export function InterviewPage() {
                 <p className="text-xs text-slate-500">Follow-up to consider: {ans.follow_up_question}</p>
               )}
               <textarea
+                id={`ans-${ans.id}`}
+                aria-label={`Answer for question ${idx + 1}`}
                 rows={4}
                 value={drafts[ans.id] ?? ans.answer_text}
                 onChange={(e) => setDrafts((prev) => ({ ...prev, [ans.id]: e.target.value }))}

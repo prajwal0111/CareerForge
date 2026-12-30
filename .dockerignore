@@ -1,0 +1,14 @@
+.git
+.venv
+**/node_modules
+**/dist
+**/__pycache__
+*.py[cod]
+*.tsbuildinfo
+.env
+backend/.env
+backend/.dev_jwt_secret
+backend/*.db
+backend/*.sqlite3*
+backend/private_storage
+backups

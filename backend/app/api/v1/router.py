@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.deps import limit_api
 from app.api.v1 import admin, auth, coding, dashboard, health, interviews, jobs, rag, resumes, roadmaps, skills, users
 
-api_router = APIRouter()
+api_router = APIRouter(dependencies=[Depends(limit_api)])
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(users.router)

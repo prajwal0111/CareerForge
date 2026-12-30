@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { AuthPage } from "./pages/AuthPage";
@@ -12,12 +13,15 @@ vi.stubGlobal(
 
 describe("CareerForge Web UI", () => {
   it("renders accessible login form without minLength block", () => {
+    const qc = new QueryClient();
     render(
-      <AuthProvider>
-        <MemoryRouter>
-          <AuthPage initialMode="login" />
-        </MemoryRouter>
-      </AuthProvider>
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <MemoryRouter>
+            <AuthPage initialMode="login" />
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>
     );
     expect(screen.getByRole("heading", { name: /careerforge/i })).toBeInTheDocument();
     const pw = screen.getByLabelText(/password/i);

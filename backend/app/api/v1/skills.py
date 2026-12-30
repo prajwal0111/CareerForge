@@ -122,6 +122,8 @@ def analyze_skills(
             system=SKILL_GAP_SYSTEM,
             prompt=prompt,
             max_tokens=400,
+            consent_required=True,
+            user_consent=user.ai_consent_given,
         )
         if ai_resp:
             ai_explanation = ai_resp.text

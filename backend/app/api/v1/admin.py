@@ -118,6 +118,16 @@ def admin_update_user(
         raise AppError(400, "cannot_disable_self", "You cannot deactivate your own admin account.")
     target.role = payload.role
     target.is_active = payload.is_active
+    if not payload.is_active or payload.role != "admin":
+        from datetime import datetime, timezone
+        from sqlalchemy import update as sa_update
+        from app.db.models import UserSession
+
+        db.execute(
+            sa_update(UserSession)
+            .where(UserSession.user_id == target.id, UserSession.revoked_at.is_(None))
+            .values(revoked_at=datetime.now(timezone.utc))
+        )
     db.commit()
     record_audit_event(
         db,

@@ -262,6 +262,17 @@ def login(payload: LoginIn, request: Request, response: Response, db: Session = 
 
     if user.mfa_enabled:
         if not payload.totp_code or not verify_totp_code(user.mfa_secret or "", payload.totp_code):
+            user.failed_login_count += 1
+            if user.failed_login_count >= 5:
+                user.locked_until = now + timedelta(minutes=15)
+            db.commit()
+            record_audit_event(
+                db,
+                action="auth.login.mfa_failed",
+                actor_user_id=user.id,
+                outcome="bad_totp",
+                ip_address=client_ip(request),
+            )
             raise AppError(401, "mfa_required", "Valid 6-digit MFA authenticator code is required.")
 
     user.failed_login_count = 0
@@ -340,9 +351,16 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     if not user or not user.is_active:
         raise AppError(401, "account_disabled", "Account unavailable.")
 
-    # Rotate refresh token (revoke old record, create new linked by token_family)
+    # Rotate refresh token atomically (prevents concurrent double-rotation race)
     settings = get_settings()
-    session_row.revoked_at = now
+    upd = db.execute(
+        update(UserSession)
+        .where(UserSession.id == session_row.id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    if upd.rowcount != 1:
+        db.rollback()
+        raise AppError(401, "token_reuse_detected", "Session refresh conflict. Please sign in again.")
     new_session_id = str(uuid.uuid4())
     new_refresh = generate_opaque_token(48)
     new_csrf = generate_csrf_token()
@@ -519,8 +537,10 @@ def me(response: Response, user: User = Depends(get_current_user)) -> dict[str, 
     return _user_dict(user)
 
 
-@router.post("/mfa/setup")
+@router.post("/mfa/setup", dependencies=[Depends(limit_auth)])
 def mfa_setup(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict[str, str]:
+    if user.mfa_enabled:
+        raise AppError(400, "mfa_already_enabled", "MFA is already active. Disable it with your password and current code before re-enrolling.")
     secret = generate_totp_secret()
     user.mfa_secret = secret
     user.mfa_enabled = False
@@ -532,7 +552,7 @@ def mfa_setup(user: User = Depends(get_current_user), db: Session = Depends(get_
     }
 
 
-@router.post("/mfa/verify")
+@router.post("/mfa/verify", dependencies=[Depends(limit_auth)])
 def mfa_verify(
     payload: MfaVerifyIn,
     request: Request,
@@ -547,7 +567,7 @@ def mfa_verify(
     return {"message": "Two-factor authentication (TOTP) enabled."}
 
 
-@router.post("/mfa/disable")
+@router.post("/mfa/disable", dependencies=[Depends(limit_auth)])
 def mfa_disable(
     payload: MfaDisableIn,
     request: Request,

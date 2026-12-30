@@ -35,7 +35,13 @@ def ask_assistant(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    return answer_with_rag(db, query=payload.query, user_id=user.id, category=payload.category)
+    return answer_with_rag(
+        db,
+        query=payload.query,
+        user_id=user.id,
+        category=payload.category,
+        user_consent=user.ai_consent_given,
+    )
 
 
 @router.get("/documents")

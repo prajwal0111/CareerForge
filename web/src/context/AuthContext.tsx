@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../lib/api";
 
 export interface AuthUser {
@@ -17,11 +18,13 @@ interface AuthContextValue {
   setUser: (u: AuthUser | null) => void;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
+  clearSession: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -40,17 +43,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refreshUser();
   }, [refreshUser]);
 
+  const clearSession = useCallback(() => {
+    qc.clear();
+    setUser(null);
+  }, [qc]);
+
   const logout = useCallback(async () => {
     try {
       await apiRequest("/auth/logout", { method: "POST" }, false);
     } catch {
       // Clear local state regardless
     }
-    setUser(null);
-  }, []);
+    clearSession();
+  }, [clearSession]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, setUser, refreshUser, logout }}>
+    <AuthContext.Provider value={{ user, loading, setUser, refreshUser, logout, clearSession }}>
       {children}
     </AuthContext.Provider>
   );

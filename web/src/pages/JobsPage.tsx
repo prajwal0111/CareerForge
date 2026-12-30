@@ -45,10 +45,14 @@ export function JobsPage() {
   };
 
   const setStatus = async (id: number, status: string) => {
-    await apiRequest(`/jobs/${id}/application`, {
-      method: "PUT",
-      body: JSON.stringify({ status, notes: "" }),
-    });
+    if (!status) {
+      await apiRequest(`/jobs/${id}/application`, { method: "DELETE" });
+    } else {
+      await apiRequest(`/jobs/${id}/application`, {
+        method: "PUT",
+        body: JSON.stringify({ status, notes: "" }),
+      });
+    }
     void qc.invalidateQueries({ queryKey: ["jobs"] });
     void qc.invalidateQueries({ queryKey: ["dashboard-overview"] });
   };
@@ -121,7 +125,7 @@ export function JobsPage() {
                 <select
                   id={`status-${job.id}`}
                   value={job.application?.status ?? ""}
-                  onChange={(e) => e.target.value && void setStatus(job.id, e.target.value)}
+                  onChange={(e) => void setStatus(job.id, e.target.value)}
                   className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
                 >
                   <option value="">Not tracked</option>

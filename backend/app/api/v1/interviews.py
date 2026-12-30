@@ -142,6 +142,8 @@ def submit_answer(
             system=INTERVIEW_EVAL_SYSTEM,
             prompt=prompt,
             max_tokens=350,
+            consent_required=True,
+            user_consent=user.ai_consent_given,
         )
         if ai_resp:
             feedback_text = f"{feedback_text}\n\n{ai_resp.text}"
