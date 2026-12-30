@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Skill Gap Analyzer</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>AI Career Assistant</h1>
+        <p>Your personal placement preparation platform</p>
+
+        <a href="dashboard.html">Back to Dashboard</a>
+    </header>
+
+    <main>
+
+        <h2>Skill Gap Analyzer</h2>
+
+        <form id="skillForm">
+
+            <label for="name">Student Name</label>
+
+            <input type="text" id="name" name="name"
+                   placeholder="Enter your name" required>
+
+
+            <label for="college">College Name</label>
+
+            <input type="text" id="college" name="college"
+                   placeholder="Enter your college" required>
+
+
+            <label for="career">Target Career</label>
+
+            <select id="career" name="career" required>
+
+                <option value="">Select your career</option>
+
+                <option value="AI Engineer">
+                    AI Engineer
+                </option>
+
+                <option value="Data Scientist">
+                    Data Scientist
+                </option>
+
+                <option value="Full Stack Developer">
+                    Full Stack Developer
+                </option>
+
+            </select>
+
+
+            <label for="skills">Your Skills</label>
+
+            <textarea id="skills" name="skills"
+                      placeholder="Python, SQL, Git"
+                      required></textarea>
+
+            <p class="hint">Separate each skill with a comma.</p>
+
+            <button type="submit">Analyze Skills</button>
+
+        </form>
+
+
+        <section id="result" hidden>
+
+            <h2>Skill Gap Report</h2>
+
+            <p>
+                <strong>Student:</strong>
+                <span id="resultName"></span>
+            </p>
+
+            <p>
+                <strong>College:</strong>
+                <span id="resultCollege"></span>
+            </p>
+
+            <p>
+                <strong>Target Career:</strong>
+                <span id="resultCareer"></span>
+            </p>
+
+            <p>
+                <strong>Matching Skills:</strong>
+                <span id="matching"></span>
+            </p>
+
+            <p>
+                <strong>Missing Skills:</strong>
+                <span id="missing"></span>
+            </p>
+
+            <p>
+                <strong>Extra Skills:</strong>
+                <span id="extra"></span>
+            </p>
+
+            <p>
+                <strong>Skill Match:</strong>
+                <span id="percentage"></span>
+            </p>
+
+            <div class="progress-bar">
+                <div id="progressFill"></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

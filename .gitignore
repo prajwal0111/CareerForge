@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+student.json
+students.json
+.vscode/
+node_modules/
+dist/
+gitignore-old/
+/backend/careerforge.sqlite3*
+/.careerforge-check/
